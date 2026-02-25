@@ -1,0 +1,141 @@
+from typing import List, Dict
+
+def create_adfgvx_square(square_2d: list) -> dict:
+    """
+    Convert a 2D array representing the ADFGVX square into a dictionary.
+
+    Args:
+    square_2d (list): A 6x6 2D list representing the ADFGVX square.
+                      The first row and column should contain 'A', 'D', 'F', 'G', 'V', 'X'.
+
+    Returns:
+    dict: A dictionary where keys are characters and values are their ADFGVX coordinates.
+
+    Example:
+    >>> square_2d = [
+    ...     ['A', 'D', 'F', 'G', 'V', 'X'],
+    ...     ['A', 'p', 'h', 'q', 'g', 'm', 'e'],
+    ...     ['D', 'a', 'y', 'n', 'o', 'f', 'd'],
+    ...     ['F', 'v', 's', 'i', 'r', 'u', 't'],
+    ...     ['G', 'b', 'l', 'c', 'w', 'k', 'z'],
+    ...     ['V', 'j', 'x', '3', '4', '5', '6'],
+    ...     ['X', '0', '1', '2', '7', '8', '9']
+    ... ]
+    >>> square = create_adfgvx_square(square_2d)
+    >>> square['p']
+    'AA'
+    >>> square['9']
+    'XX'
+    """
+    square = {}
+
+    for row in range(1, len(square_2d)):
+        for col in range(1, len(square_2d[row])):
+
+            char = square_2d[row][col].lower()
+            row_label = square_2d[row][0]
+            col_label = square_2d[0][col - 1]
+
+            square[char] = row_label + col_label
+
+    return square
+
+
+def replacement(text, square):
+    result = ''
+    for i in text.lower():
+        if i in square:
+            result += square[i]
+    return result
+
+
+
+def please_stop(text, key):
+    columns = len(key)
+    rows = (len(text) + columns - 1) // columns
+    table = [''] * columns
+
+    for g in range(len(text)):
+        column = g % columns
+        table[column] += text[g]
+
+    pars = []
+    for i in range(len(key)):
+        pars.append([key[i], i])
+
+    sorted_key = sorted(pars)    
+    result = ''
+
+    for p in sorted_key:
+        result += table[p[1]]
+        
+    return result
+
+
+def adfgvx_encrypt(plaintext: str, key: str, square: dict) -> str:
+    """
+    Encrypt the plaintext using the ADFGVX cipher.
+
+    Args:
+    plaintext (str): The text to be encrypted (lowercase letters and digits only).
+    key (str): The keyword for transposition (uppercase letters only).
+    square (dict): The substitution square as a dictionary mapping characters to their ADFGVX coordinates.
+
+    Returns:
+    str: The encrypted text.
+
+    Example:
+    >>> square = {
+    ...     'p': 'AA', 'h': 'AD', 'q': 'AF', 'g': 'AG', 'm': 'AV', 'e': 'AX',
+    ...     'a': 'DA', 'y': 'DD', 'n': 'DF', 'o': 'DG', 'f': 'DV', 'd': 'DX',
+    ...     'v': 'FA', 's': 'FD', 'i': 'FF', 'r': 'FG', 'u': 'FV', 't': 'FX',
+    ...     'b': 'GA', 'l': 'GD', 'c': 'GF', 'w': 'GG', 'k': 'GV', 'z': 'GX',
+    ...     'j': 'VA', 'x': 'VD', '0': 'XA', '1': 'XD', '2': 'XF', '3': 'VF',
+    ...     '4': 'VG', '5': 'VV', '6': 'VX', '7': 'XG', '8': 'XV', '9': 'XX'
+    ... }
+    """
+    square_dict = create_adfgvx_square(square) 
+    replaced = replacement(plaintext.lower(), square_dict)    
+    pl_stop = please_stop(replaced, key)
+    return pl_stop
+
+def reverse_square(square):
+    return {v: k for k, v in square.items()}
+
+
+
+def adfgvx_decrypt(ciphertext: str, key: str, square: dict) -> str:
+    """
+    Decrypt the ciphertext using the ADFGVX cipher.
+
+    Args:
+    ciphertext (str): The text to be decrypted (ADFGVX letters only).
+    key (str): The keyword for transposition (uppercase letters only).
+    square (dict): The substitution square as a dictionary mapping ADFGVX coordinates to characters.
+
+    Returns:
+    str: The decrypted text.
+    """
+    square_dict = create_adfgvx_square(square)  
+    reverse = reverse_square(square_dict)    
+    columns = len(key)
+    pars = []
+
+    for i in range(len(key)):
+        pars.append([key[i], i])
+
+    sorted_key = sorted(pars)
+
+    col_lengths = [len(ciphertext) // columns] * columns
+    extra = len(ciphertext) % columns
+
+    for i in range(extra):
+        col_lengths[sorted_key[i][1]] += 1
+
+    table = [''] * columns
+    pos = 0
+
+    for p in sorted_key:
+        length = col_lengths[p[1]]
+        table[p[1]] = ciphertext[pos:pos+length]
+        pos += length
